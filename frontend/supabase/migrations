@@ -1,0 +1,147 @@
+/*
+  # RealitySense AI Database Schema
+
+  1. New Tables
+    - `daily_logs`
+      - `id` (uuid, primary key)
+      - `user_id` (uuid, references auth.users)
+      - `date` (date)
+      - `study_hours` (numeric)
+      - `sleep_hours` (numeric)
+      - `mood_score` (integer, 1-10)
+      - `exercise_minutes` (integer)
+      - `productivity_score` (integer, 1-10)
+      - `notes` (text)
+      - `created_at` (timestamptz)
+    
+    - `simulations`
+      - `id` (uuid, primary key)
+      - `user_id` (uuid, references auth.users)
+      - `scenario_name` (text)
+      - `input_data` (jsonb)
+      - `prediction_result` (jsonb)
+      - `risk_level` (text)
+      - `confidence_score` (numeric)
+      - `created_at` (timestamptz)
+    
+    - `user_analytics`
+      - `id` (uuid, primary key)
+      - `user_id` (uuid, references auth.users)
+      - `productivity_trend` (numeric)
+      - `health_score` (numeric)
+      - `risk_factors` (jsonb)
+      - `recommendations` (jsonb)
+      - `last_updated` (timestamptz)
+
+  2. Security
+    - Enable RLS on all tables
+    - Add policies for authenticated users to access their own data
+*/
+
+-- Create daily_logs table
+CREATE TABLE IF NOT EXISTS daily_logs (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  user_id uuid REFERENCES auth.users(id) ON DELETE CASCADE NOT NULL,
+  date date NOT NULL DEFAULT CURRENT_DATE,
+  study_hours numeric DEFAULT 0,
+  sleep_hours numeric DEFAULT 0,
+  mood_score integer CHECK (mood_score >= 1 AND mood_score <= 10),
+  exercise_minutes integer DEFAULT 0,
+  productivity_score integer CHECK (productivity_score >= 1 AND productivity_score <= 10),
+  notes text DEFAULT '',
+  created_at timestamptz DEFAULT now(),
+  UNIQUE(user_id, date)
+);
+
+ALTER TABLE daily_logs ENABLE ROW LEVEL SECURITY;
+
+CREATE POLICY "Users can view own logs"
+  ON daily_logs FOR SELECT
+  TO authenticated
+  USING (auth.uid() = user_id);
+
+CREATE POLICY "Users can insert own logs"
+  ON daily_logs FOR INSERT
+  TO authenticated
+  WITH CHECK (auth.uid() = user_id);
+
+CREATE POLICY "Users can update own logs"
+  ON daily_logs FOR UPDATE
+  TO authenticated
+  USING (auth.uid() = user_id)
+  WITH CHECK (auth.uid() = user_id);
+
+CREATE POLICY "Users can delete own logs"
+  ON daily_logs FOR DELETE
+  TO authenticated
+  USING (auth.uid() = user_id);
+
+-- Create simulations table
+CREATE TABLE IF NOT EXISTS simulations (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  user_id uuid REFERENCES auth.users(id) ON DELETE CASCADE NOT NULL,
+  scenario_name text NOT NULL,
+  input_data jsonb DEFAULT '{}'::jsonb,
+  prediction_result jsonb DEFAULT '{}'::jsonb,
+  risk_level text DEFAULT 'low',
+  confidence_score numeric DEFAULT 0.0,
+  created_at timestamptz DEFAULT now()
+);
+
+ALTER TABLE simulations ENABLE ROW LEVEL SECURITY;
+
+CREATE POLICY "Users can view own simulations"
+  ON simulations FOR SELECT
+  TO authenticated
+  USING (auth.uid() = user_id);
+
+CREATE POLICY "Users can insert own simulations"
+  ON simulations FOR INSERT
+  TO authenticated
+  WITH CHECK (auth.uid() = user_id);
+
+CREATE POLICY "Users can update own simulations"
+  ON simulations FOR UPDATE
+  TO authenticated
+  USING (auth.uid() = user_id)
+  WITH CHECK (auth.uid() = user_id);
+
+CREATE POLICY "Users can delete own simulations"
+  ON simulations FOR DELETE
+  TO authenticated
+  USING (auth.uid() = user_id);
+
+-- Create user_analytics table
+CREATE TABLE IF NOT EXISTS user_analytics (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  user_id uuid REFERENCES auth.users(id) ON DELETE CASCADE NOT NULL UNIQUE,
+  productivity_trend numeric DEFAULT 0.0,
+  health_score numeric DEFAULT 0.0,
+  risk_factors jsonb DEFAULT '[]'::jsonb,
+  recommendations jsonb DEFAULT '[]'::jsonb,
+  last_updated timestamptz DEFAULT now()
+);
+
+ALTER TABLE user_analytics ENABLE ROW LEVEL SECURITY;
+
+CREATE POLICY "Users can view own analytics"
+  ON user_analytics FOR SELECT
+  TO authenticated
+  USING (auth.uid() = user_id);
+
+CREATE POLICY "Users can insert own analytics"
+  ON user_analytics FOR INSERT
+  TO authenticated
+  WITH CHECK (auth.uid() = user_id);
+
+CREATE POLICY "Users can update own analytics"
+  ON user_analytics FOR UPDATE
+  TO authenticated
+  USING (auth.uid() = user_id)
+  WITH CHECK (auth.uid() = user_id);
+
+-- Create indexes for better performance
+CREATE INDEX IF NOT EXISTS daily_logs_user_id_idx ON daily_logs(user_id);
+CREATE INDEX IF NOT EXISTS daily_logs_date_idx ON daily_logs(date DESC);
+CREATE INDEX IF NOT EXISTS simulations_user_id_idx ON simulations(user_id);
+CREATE INDEX IF NOT EXISTS simulations_created_at_idx ON simulations(created_at DESC);

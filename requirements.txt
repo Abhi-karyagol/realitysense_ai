@@ -1,0 +1,16 @@
+fastapi
+uvicorn
+pandas
+numpy
+torch
+scikit-learn
+scipy
+python-multipart
+jinja2
+aiofiles
+pydantic
+httpx
+sqlalchemy
+passlib
+bcrypt
+python-jose
