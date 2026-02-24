@@ -1,20 +1,53 @@
+# =========================
 # Python
-venv/
+# =========================
 __pycache__/
 *.pyc
+*.pyo
+*.pyd
+*.log
+*.sqlite3
+*.db
 
-# Node
+# Virtual Environment
+venv/
+.env/
+.env.local
+
+# =========================
+# Node / Frontend
+# =========================
 node_modules/
 dist/
+build/
+.vite/
 
-# Environment
-.env
-
-# VS Code
-.vscode/
-
-# OS files
+# =========================
+# OS Files
+# =========================
 .DS_Store
 Thumbs.db
 
-.venv/
+# =========================
+# IDE / Editor
+# =========================
+.vscode/
+.idea/
+
+# =========================
+# Logs
+# =========================
+*.log
+
+# =========================
+# Cache
+# =========================
+.cache/
+coverage/
+
+# =========================
+# Secrets (Safety)
+# =========================
+*.pem
+*.key
+*.secret
